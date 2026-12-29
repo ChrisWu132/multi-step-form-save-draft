@@ -409,6 +409,7 @@
     let at = 0,
       busy = false,
       waiting = false,
+      online = false,
       toReview = false,
       files = [];
     let key = { id: "", sig: "" };
@@ -601,7 +602,7 @@
       if (busy) return;
       for (let i = 0; i <= last; i++) if (!fine(i)) return;
       busy = true;
-      waiting = false;
+      waiting = online = false;
       const body = new FormData(form);
       if (picker) {
         body.delete(picker.name);
@@ -640,7 +641,9 @@
         return finish(result, body);
       }
       next.textContent = "Try again";
-      waiting = result.why === "offline";
+      // The line can also go while it is on its way. Then it is sent again too, with the same id, when the connection returns, or now if it already did.
+      waiting = ["offline", "network", "timeout"].includes(result.why);
+      if (waiting && online) return void deliver();
       const fields = Object.entries(result.fields || {});
       const named = fields.flatMap(([name, message]) =>
         controls(form)
@@ -658,7 +661,7 @@
       }
       // A server that complains about a field this form doesn't have is shown as its own words.
       const message = fields.length && !named.length ? fields.map(([, m]) => m).join(". ") : result.message;
-      say(message, waiting || result.why === "fields" ? "" : form.dataset.fallback);
+      say(message, result.why === "offline" || result.why === "fields" ? "" : form.dataset.fallback);
     };
 
     form.addEventListener("submit", (e) => {
@@ -712,6 +715,7 @@
         });
     }
     window.addEventListener("online", () => {
+      online = true;
       if (waiting && at === last) void deliver();
     });
 

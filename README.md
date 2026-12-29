@@ -69,6 +69,7 @@ The browser cannot promise "never twice" alone: a connection can break after the
 |---|---|
 | Reloads or closes the tab halfway | Brings back the answers and the step, for 7 days, in that browser |
 | Presses Send with no connection | Says so, keeps everything, and sends when the connection returns if the page is still open |
+| Loses the connection while it is being sent | Sends it again by itself when the connection returns, with the same `submission_id` |
 | Hits a server error or a timeout | Says what happened and offers to try again |
 | Double-clicks, or presses Enter twice | Sends once |
 | Tries again after a broken connection | Uses the same `submission_id`, so your server can drop the repeat |

@@ -377,6 +377,7 @@ function StepShell({
     at: 0,
     busy: false,
     waiting: false,
+    online: false,
     toReview: false,
     files: [] as File[],
     key: { id: "", sig: "" },
@@ -452,7 +453,7 @@ function StepShell({
     if (m.busy) return;
     for (let i = 0; i <= last; i++) if (!fine(i)) return;
     m.busy = true;
-    m.waiting = false;
+    m.waiting = m.online = false;
     const body = new FormData(root()),
       input = picker();
     if (input) {
@@ -490,7 +491,9 @@ function StepShell({
       setFocus((f) => ({ on: "done", n: f.n + 1 }));
       return onSent?.(values);
     }
-    m.waiting = result.why === "offline";
+    // The line can also go while it is on its way. Then it is sent again too, with the same id, when the connection returns, or now if it already did.
+    m.waiting = ["offline", "network", "timeout"].includes(result.why!);
+    if (m.waiting && m.online) return void deliver();
     const fields = Object.entries(result.fields || {});
     const named = fields.filter(([k]) => controls(root()).some((c) => c.name === k));
     if (named.length) {
@@ -503,12 +506,20 @@ function StepShell({
     }
     // A server that complains about a field this form doesn't have is shown as its own words.
     const text = fields.length && !named.length ? fields.map(([, v]) => v).join(". ") : result.message!;
-    setMessage({ text, extra: m.waiting || result.why === "fields" ? "" : fallback || "" });
+    setMessage({ text, extra: result.why === "offline" || result.why === "fields" ? "" : fallback || "" });
   };
 
   const reset = () => {
     store().clear();
-    now.current = { at: 0, busy: false, waiting: false, toReview: false, files: [], key: { id: "", sig: "" } };
+    now.current = {
+      at: 0,
+      busy: false,
+      waiting: false,
+      online: false,
+      toReview: false,
+      files: [],
+      key: { id: "", sig: "" },
+    };
     setFiles([]);
     setErrors({});
     setRestored(false);
@@ -561,6 +572,7 @@ function StepShell({
 
   useEffect(() => {
     const online = () => {
+      now.current.online = true;
       if (now.current.waiting && now.current.at === last) void deliver();
     };
     // A file dropped beside the box would open in the tab and take the visitor away from the form.

@@ -86,7 +86,7 @@ It fills the form at phone width, then checks: an empty step is stopped (before 
 
 - Answers and the current step are saved in the visitor's browser (localStorage) as they type, for 7 days, and removed once sent. "Start over" clears them. Passwords, card fields, hidden fields and anything marked `data-no-save` are never saved. On a shared computer the next person can see an unsent draft.
 - Files are **not** saved. They survive a failed send, but after a reload the visitor is asked to pick them again, by name.
-- Sending while offline: it waits and sends when the connection returns, if the page is still open.
+- Sending while offline, or losing the connection while it is being sent: it waits and sends by itself when the connection returns, if the page is still open. That second try carries the same `submission_id`, so a server that ignores one it already has keeps it once.
 - Without JavaScript the HTML version still posts as an ordinary form with all steps on one page. It then has no draft, no retry and no `submission_id`.
 - The browser's Back button leaves the page (the draft is kept). Use the form's own Back button to change a step.
 
