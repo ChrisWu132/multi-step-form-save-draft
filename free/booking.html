@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a time</title>
+<!--
+  Book a time: a multi-step form in one file. No libraries, no build step.
+  Try it: open this file in a browser.
+  Use it: copy everything between "copy from here" and "copy to here" into your page, then change:
+    1. action="demo"        your address for receiving the answers (see README.md). "demo" sends nothing.
+    2. data-done="..."      what visitors read after sending
+    3. data-fallback="..."  optional, shown under an error: "Or call 555 0100"
+    4. the questions        each .sf-field is one question. Keep its class, give it a new name="..."
+    5. the colors           the --sf-* variables at the top of <style>
+-->
+<style>body{margin:0;padding:24px 12px;background:#e9ece9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}</style>
+<body>
+<!-- ===== copy from here ===== -->
+<style>
+/* Change these to match your site. */
+.sf{--sf-accent:#1f5c4a;--sf-ink:#1d2321;--sf-soft:#58625e;--sf-line:#d6dbd8;--sf-edge:#858f89;--sf-bg:#fff;--sf-tint:#f2f4f2;--sf-bad:#a32b1c;--sf-radius:8px}
+.sf{box-sizing:border-box;display:flex;flex-direction:column;gap:20px;width:100%;max-width:480px;margin:0 auto;padding:24px;text-align:left;font-size:16px;line-height:1.5;color:var(--sf-ink);background:var(--sf-bg);border:1px solid var(--sf-line);border-radius:calc(var(--sf-radius) + 8px)}
+.sf *,.sf *::before,.sf *::after{box-sizing:border-box}
+.sf[hidden],.sf [hidden],.sf-sent>:not(.sf-done){display:none!important}
+.sf h2,.sf h3,.sf p,.sf dl,.sf dd,.sf ul,.sf fieldset{margin:0;padding:0;border:0}
+.sf .sf-title{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em;color:inherit}
+.sf h3{font-size:18px;line-height:1.3;font-weight:600;color:inherit;outline:0}
+.sf-progress{display:grid;gap:8px;font-size:14px;color:var(--sf-soft);font-variant-numeric:tabular-nums}
+.sf-bar{display:flex;gap:4px}.sf-bar span{flex:1;height:4px;border-radius:2px;background:var(--sf-line)}.sf-bar .sf-on{background:var(--sf-accent)}
+.sf [data-step]{display:grid;gap:16px;min-width:0}
+.sf-field{display:grid;gap:6px;min-width:0}
+.sf .sf-label{display:block;float:none;width:auto;margin:0;padding:0;font-size:15px;font-weight:500;color:inherit}
+.sf fieldset .sf-label{margin-bottom:6px}
+.sf-opt{font-weight:400;color:var(--sf-soft)}
+.sf input:not([type=radio],[type=checkbox],[type=file]),.sf select,.sf textarea{width:100%;min-height:48px;margin:0;padding:10px 12px;font:inherit;font-size:16px;color:inherit;background:var(--sf-bg);border:1px solid var(--sf-edge);border-radius:var(--sf-radius)}
+.sf textarea{resize:vertical}
+/* Safari keeps its own small drop-down unless told not to; the arrow is then ours. */
+.sf select{-webkit-appearance:none;appearance:none;padding-right:36px;background:var(--sf-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2358625e' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.sf [aria-invalid]:not([type=radio],[type=checkbox],[type=file]){border-color:var(--sf-bad);border-width:2px}
+.sf :focus-visible{outline:2px solid var(--sf-accent);outline-offset:2px}.sf h3:focus-visible{outline:0}
+.sf-choices{display:grid;gap:8px}.sf-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.sf .sf-choice{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:8px 12px;border:1px solid var(--sf-line);border-radius:var(--sf-radius);cursor:pointer}
+.sf-choice:has(:checked){border-color:var(--sf-accent);box-shadow:inset 0 0 0 1px var(--sf-accent);background:var(--sf-tint)}
+.sf-choice input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--sf-accent)}
+.sf .sf-err{font-size:14px;color:var(--sf-bad)}
+.sf .sf-drop{position:relative;display:grid;gap:4px;justify-items:center;margin:0;padding:24px 16px;text-align:center;border:1px dashed var(--sf-edge);border-radius:var(--sf-radius);background:var(--sf-tint);cursor:pointer}
+.sf-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sf-drop strong{font-weight:600;color:var(--sf-accent)}.sf-drop span{font-size:14px;color:var(--sf-soft)}
+.sf-drop:focus-within{outline:2px solid var(--sf-accent);outline-offset:2px}.sf-drop.sf-over{border-style:solid;border-color:var(--sf-accent)}
+.sf ul{list-style:none}.sf li{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;border-bottom:1px solid var(--sf-line);font-size:15px}.sf li span{min-width:0;overflow-wrap:anywhere}
+.sf dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--sf-line)}
+.sf dt{grid-column:1;font-size:14px;color:var(--sf-soft)}.sf dd{grid-column:1;overflow-wrap:anywhere;white-space:pre-line}.sf dl .sf-link{grid-column:2;grid-row:1/span 2}
+.sf .sf-link{flex:none;width:auto;min-height:44px;margin:0;padding:0 4px;font:inherit;font-size:14px;color:var(--sf-accent);background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sf .sf-restored{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;padding:0 12px;font-size:14px;background:var(--sf-tint);border-radius:var(--sf-radius)}
+.sf-status{padding:12px 14px;font-size:15px;background:#fbeeea;border-radius:var(--sf-radius)}.sf-status:empty{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.sf-status strong{display:block;margin-top:4px}
+.sf progress{width:100%;height:8px;accent-color:var(--sf-accent)}
+.sf-actions{display:flex;gap:8px}
+.sf .sf-next,.sf .sf-back{width:auto;min-height:48px;margin:0;padding:0 20px;font:inherit;font-weight:600;border-radius:var(--sf-radius);cursor:pointer}
+.sf .sf-next{flex:1;color:#fff;background:var(--sf-accent);border:1px solid var(--sf-accent)}.sf .sf-next:hover{filter:brightness(1.12)}.sf .sf-next:disabled,.sf .sf-next[aria-disabled=true]{opacity:.65;cursor:progress}
+.sf .sf-back{color:var(--sf-ink);background:var(--sf-bg);border:1px solid var(--sf-edge)}.sf .sf-back:hover{background:var(--sf-tint)}
+.sf .sf-saved{margin-top:-8px;text-align:center;font-size:13px;color:var(--sf-soft)}
+.sf-done{display:grid;gap:12px;justify-items:start}.sf-done dl{width:100%}
+.sf .sf-ref{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.04em;padding:8px 12px;border:1px dashed var(--sf-edge);border-radius:var(--sf-radius)}
+@media(max-width:420px){.sf{padding:20px 16px}}
+</style>
+
+<form class="sf" data-stepform="booking" action="demo" method="post" enctype="multipart/form-data"
+  data-done="Thanks. We'll email you to confirm the time." data-fallback="">
+  <h2 class="sf-title">Book a time</h2>
+  <div class="sf-progress" data-sf="progress" hidden><p data-sf="count"></p><div class="sf-bar" data-sf="bar" aria-hidden="true"></div></div>
+  <p class="sf-restored" data-sf="restored" hidden>We kept what you typed last time.<button type="button" class="sf-link" data-sf="restart">Start over</button></p>
+
+  <section data-step>
+    <h3 tabindex="-1">What would you like to book?</h3>
+    <fieldset class="sf-field">
+      <legend class="sf-label">Appointment</legend>
+      <div class="sf-choices">
+        <label class="sf-choice"><input type="radio" name="service" value="First visit, 30 minutes" required data-missing="Pick an appointment"><span>First visit, 30 minutes</span></label>
+        <label class="sf-choice"><input type="radio" name="service" value="Full session, 60 minutes" required><span>Full session, 60 minutes</span></label>
+        <label class="sf-choice"><input type="radio" name="service" value="Call-out to you, 90 minutes" required><span>Call-out to you, 90 minutes</span></label>
+      </div>
+    </fieldset>
+  </section>
+  <section data-step>
+    <h3 tabindex="-1">Pick a day and time</h3>
+    <div class="sf-field">
+      <label class="sf-label" for="booking-date">Day</label>
+      <input id="booking-date" name="date" type="date" data-from-today data-closed="0" data-closed-message="We're closed on Sundays. Pick another day" required data-missing="Pick a day">
+    </div>
+    <fieldset class="sf-field">
+      <legend class="sf-label">Time</legend>
+      <div class="sf-choices sf-grid">
+        <label class="sf-choice"><input type="radio" name="time" value="09:00" required data-missing="Pick a time"><span>9:00 am</span></label>
+        <label class="sf-choice"><input type="radio" name="time" value="10:30" required><span>10:30 am</span></label>
+        <label class="sf-choice"><input type="radio" name="time" value="13:00" required><span>1:00 pm</span></label>
+        <label class="sf-choice"><input type="radio" name="time" value="14:30" required><span>2:30 pm</span></label>
+        <label class="sf-choice"><input type="radio" name="time" value="16:00" required><span>4:00 pm</span></label>
+      </div>
+    </fieldset>
+  </section>
+  <section data-step>
+    <h3 tabindex="-1">Who is it for?</h3>
+    <div class="sf-field">
+      <label class="sf-label" for="booking-name">Your name</label>
+      <input id="booking-name" name="name" autocomplete="name" enterkeyhint="next" required data-missing="Enter your name">
+    </div>
+    <div class="sf-field">
+      <label class="sf-label" for="booking-email">Email</label>
+      <input id="booking-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required data-missing="Enter your email address">
+    </div>
+    <div class="sf-field">
+      <label class="sf-label" for="booking-phone">Phone</label>
+      <input id="booking-phone" name="phone" type="tel" autocomplete="tel" enterkeyhint="next" required data-missing="Enter a phone number in case plans change">
+    </div>
+    <div class="sf-field">
+      <label class="sf-label" for="booking-notes">Anything we should know? <span class="sf-opt">(optional)</span></label>
+      <textarea id="booking-notes" name="notes" rows="3" maxlength="2000"></textarea>
+    </div>
+  </section>
+  <section data-step data-review hidden>
+    <h3 tabindex="-1">Check and send</h3>
+    <dl data-sf="review"></dl>
+  </section>
+
+  <div class="sf-status" data-sf="status" role="status"></div>
+  <div class="sf-actions"><button type="button" class="sf-back" data-sf="back" hidden>Back</button><button type="submit" class="sf-next" data-sf="next">Ask for this time</button></div>
+  <p class="sf-saved" data-sf="saved" hidden>Saved on this device</p>
+</form>
+
+<script>
+(() => {
+  // What keeps answers safe: checks, the saved draft and sending. The same code is in every form.
+
+  // What a visitor reads. Change the words here.
+  const SAY = {
+    offline:
+      "You're offline. Your answers are still here and will be sent when you're back online. Keep this page open.",
+    network: "We couldn't reach the server. Your answers are still here. Check your connection, then send again.",
+    timeout:
+      "The server didn't answer in time, so we can't tell if this arrived. Your answers are still here. Send it again.",
+    server: "The server had a problem and didn't take it. Your answers are still here. Try again in a minute.",
+    busy: "Too many tries in a short time. Wait a minute, then send again.",
+    large: "The server says this is too big. Remove a file or use a smaller one, then send again.",
+    fields: "One answer needs a change. It is marked below.",
+    refused: "The form could not be sent. Your answers are still here.",
+    setup: "This form isn't connected yet, so nothing was sent.",
+  };
+
+  const controls = (root) => Array.from(root.querySelectorAll("input[name], select[name], textarea[name]"));
+
+  const keepable = (el) =>
+    !["file", "password", "hidden", "submit", "button"].includes(el.type) &&
+    !el.hasAttribute("data-no-save") &&
+    !(el.getAttribute("autocomplete") || "").startsWith("cc-");
+
+  function readValues(root) {
+    const out = {};
+    for (const el of controls(root)) {
+      if (!keepable(el)) continue;
+      if (el.type === "radio" || el.type === "checkbox") {
+        if (el.checked) out[el.name] = el.value;
+      } else if (el.value !== "") out[el.name] = el.value;
+    }
+    return out;
+  }
+
+  function writeValues(root, values) {
+    for (const el of controls(root)) {
+      if (!keepable(el)) continue;
+      // A field the draft knows nothing about keeps its default. An unticked box stays unticked.
+      if (el.type === "checkbox") el.checked = values[el.name] === el.value;
+      else if (!(el.name in values)) continue;
+      else if (el.type === "radio") el.checked = values[el.name] === el.value;
+      else el.value = values[el.name];
+    }
+  }
+
+  /** Today on the visitor's clock, as a date input writes it. toISOString() would give the day in London. */
+  function today() {
+    const d = new Date();
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  }
+
+  const niceDate = (ymd) =>
+    new Date(ymd + "T00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+  /** What is wrong with one field, in words a visitor understands. "" when it is fine. */
+  function problem(el) {
+    const value = el.value.trim(),
+      type = el.type,
+      data = el.dataset;
+    const tick = type === "radio" || type === "checkbox";
+    if (el.required && (tick ? el.validity.valueMissing : !value)) {
+      if (data.missing) return data.missing;
+      if (type === "radio" || el.tagName === "SELECT") return "Pick one";
+      return type === "checkbox" ? "Tick this box to go on" : type === "date" ? "Pick a date" : "Fill this in";
+    }
+    if (!value) return "";
+    if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+      return "This doesn't look like an email address. Check the part after the @";
+    if (type === "tel" && value.replace(/\D/g, "").length < 7) return "This phone number looks too short";
+    if (type === "date") {
+      const min = el.getAttribute("min");
+      if (min && value < min) return min === today() ? "Pick today or a later date" : `Pick ${niceDate(min)} or later`;
+      const closed = (data.closed || "").split(",").filter(Boolean).map(Number);
+      if (closed.includes(new Date(value + "T00:00").getDay()))
+        return data.closedMessage || "We're closed that day. Pick another one";
+    }
+    const least = Number(el.getAttribute("minlength") || 0);
+    if (value.length < least) return `Write at least ${least} characters`;
+    if (!el.validity.valid) return data.format || "Check this answer";
+    return "";
+  }
+
+  /** Every field inside root that needs a change, one per name, in page order. */
+  function check(root, files) {
+    const out = [],
+      seen = new Set();
+    for (const el of controls(root)) {
+      if (seen.has(el.name)) continue;
+      seen.add(el.name);
+      const message =
+        el.type !== "file"
+          ? problem(el)
+          : el.required && !files.length
+            ? el.dataset.missing || "Add at least one file"
+            : "";
+      if (message) out.push({ el, message });
+    }
+    return out;
+  }
+
+  /** The answers of one step as [question, answer], for the "check before you send" list. */
+  function summary(step, files) {
+    const rows = [];
+    for (const el of controls(step)) {
+      const tick = el.type === "radio" || el.type === "checkbox";
+      if (el.type === "hidden" || el.type === "password" || (tick && !el.checked)) continue;
+      const label = el.closest(".sf-field")?.querySelector(".sf-label")?.cloneNode(true);
+      label?.querySelector(".sf-opt")?.remove();
+      const value =
+        el.type === "file"
+          ? files.map((f) => f.name).join(", ")
+          : el.type === "radio"
+            ? el.closest("label").textContent.trim()
+            : el.type === "checkbox"
+              ? "Yes"
+              : el.type === "date" && el.value
+                ? niceDate(el.value)
+                : el instanceof HTMLSelectElement
+                  ? el.value
+                    ? el.selectedOptions[0].text
+                    : ""
+                  : el.value.trim();
+      if (value) rows.push([label?.textContent?.trim() || el.name, value]);
+    }
+    return rows;
+  }
+
+  const size = (bytes) =>
+    bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+  /** Adds the picked files to the ones already there, and says why any was left out. */
+  function addFiles(have, picked, input) {
+    const maxFiles = Number(input.dataset.maxFiles || 10),
+      maxMb = Number(input.dataset.maxMb || 10);
+    const accept = input.accept
+      .split(",")
+      .map((a) => a.trim().toLowerCase())
+      .filter(Boolean);
+    const fits = (f) =>
+      !accept.length ||
+      accept.some((a) =>
+        a.startsWith(".")
+          ? f.name.toLowerCase().endsWith(a)
+          : a.endsWith("/*")
+            ? f.type.startsWith(a.slice(0, -1))
+            : f.type === a,
+      );
+    const files = [...have],
+      errors = [];
+    for (const f of picked) {
+      if (files.some((x) => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)) continue;
+      if (!fits(f)) errors.push(`${f.name} is not a kind of file we take`);
+      else if (f.size > maxMb * 1024 * 1024) errors.push(`${f.name} is ${size(f.size)}. The limit is ${maxMb} MB`);
+      else if (files.length >= maxFiles) errors.push(`${f.name} was left out. You can add up to ${maxFiles} files`);
+      else files.push(f);
+    }
+    return { files, error: errors.join(". ") };
+  }
+
+  /** The draft in this browser. When storage is blocked or full it says so in the console, and save() returns false. */
+  function draftStore(key, days = 7) {
+    const noStorage = (e) => console.warn("step-forms: this browser would not keep the draft", e);
+    const clear = () => {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {
+        noStorage(e);
+      }
+    };
+    return {
+      clear,
+      load() {
+        try {
+          const d = JSON.parse(localStorage.getItem(key) || "null");
+          if (d && d.values && Date.now() - d.at < days * 864e5) return d;
+          if (d) clear();
+        } catch (e) {
+          noStorage(e);
+          clear();
+        }
+        return null;
+      },
+      save(d) {
+        try {
+          localStorage.setItem(key, JSON.stringify(d));
+          return true;
+        } catch (e) {
+          noStorage(e);
+          return false;
+        }
+      },
+    };
+  }
+
+  const newId = () =>
+    globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+
+  /**
+   * One id for one set of answers. Sending the same answers again keeps the id, so your server can drop
+   * the repeat. Changed answers get a new id, so a correction is never dropped as a repeat.
+   */
+  function idFor(draft, values, files) {
+    const sig = JSON.stringify([Object.entries(values).sort(), files.map((f) => [f.name, f.size, f.lastModified])]);
+    return draft.id && draft.sig === sig ? { id: draft.id, sig } : { id: newId(), sig };
+  }
+
+  /** A short form of the id that a person can read out on the phone. */
+  const reference = (id) =>
+    id
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(0, 8)
+      .toUpperCase()
+      .replace(/(.{4})/, "$1-");
+
+  /** A reply that is not JSON (a "thank you" web page, or nothing) reads as no reply. */
+  const json = (text) => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  };
+
+  /** Posts the form. Never throws: every way it can fail comes back as a Result. */
+  function send(url, body, { headers = {}, timeout = 20000, onProgress = undefined } = {}) {
+    const fail = (why, more) => ({ ok: false, why, message: SAY[why], ...more });
+    return new Promise((resolve) => {
+      if (!url) return resolve(fail("setup"));
+      if (navigator.onLine === false) return resolve(fail("offline"));
+      // "demo" is for trying the form: it sends nothing.
+      if (url === "demo") return void setTimeout(() => resolve({ ok: true, demo: true }), 700);
+      const xhr = new XMLHttpRequest();
+      let timer = 0,
+        late = false;
+      // The clock starts again each time part of an upload gets through, so a slow phone is not cut off.
+      const watch = () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          late = true;
+          xhr.abort();
+        }, timeout);
+      };
+      const done = (r) => {
+        clearTimeout(timer);
+        resolve(r);
+      };
+      xhr.open("POST", url);
+      xhr.setRequestHeader("Accept", "application/json");
+      for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+      if (onProgress)
+        xhr.upload.onprogress = (e) => {
+          watch();
+          if (e.lengthComputable) onProgress(e.loaded / e.total);
+        };
+      xhr.onerror = () => done(fail(navigator.onLine === false ? "offline" : "network"));
+      xhr.onabort = () => done(fail(late ? "timeout" : "network"));
+      xhr.onload = () => {
+        const status = xhr.status,
+          reply = json(xhr.responseText);
+        // Some form services answer 200 and put success: false in the body.
+        if (status >= 200 && status < 300 && reply?.success !== false && reply?.ok !== false) return done({ ok: true });
+        if (status === 413) return done(fail("large"));
+        if (status === 429) return done(fail("busy"));
+        if (status === 408 || status >= 500) return done(fail("server"));
+        // { errors: { email: "..." } } or { errors: [{ field: "email", message: "..." }] }
+        const fields = {};
+        const list = Array.isArray(reply?.errors)
+          ? reply.errors.map((e) => [e.field, e.message])
+          : Object.entries(reply?.errors || {});
+        for (const [name, text] of list) if (name) fields[name] = String(text);
+        if (Object.keys(fields).length) return done(fail("fields", { fields }));
+        done(
+          fail("refused", { message: `${SAY.refused} (${status >= 300 ? "Error " + status : "The server said no"})` }),
+        );
+      };
+      watch();
+      xhr.send(body);
+    });
+  }
+
+  /** Runs one <form data-stepform> that is already on the page. */
+  function stepForm(form) {
+    const part = (name) => form.querySelector(`[data-sf="${name}"]`);
+    const steps = Array.from(form.querySelectorAll("[data-step]")),
+      last = steps.length - 1;
+    const next = part("next"),
+      back = part("back");
+    const status = part("status"),
+      restored = part("restored"),
+      saved = part("saved");
+    const sendLabel = next.textContent,
+      picker = form.querySelector('input[type="file"]');
+    const store = draftStore(
+      `stepform:${form.dataset.stepform}:${location.pathname}`,
+      Number(form.dataset.keepDays || 7),
+    );
+    let at = 0,
+      busy = false,
+      waiting = false,
+      toReview = false,
+      files = [];
+    let key = { id: "", sig: "" };
+    form.noValidate = true; // our messages replace the browser's bubbles
+    for (const el of form.querySelectorAll("input[data-from-today]")) el.min = today();
+
+    const say = (message, extra = "") => {
+      status.textContent = message;
+      if (extra) status.append(Object.assign(document.createElement("strong"), { textContent: extra }));
+    };
+
+    const save = () => {
+      const values = readValues(form);
+      if (!Object.keys(values).length && !files.length) {
+        store.clear();
+        saved.hidden = true;
+        return;
+      }
+      saved.hidden = !store.save({ values, step: at, ...key, files: files.map((f) => f.name), at: Date.now() });
+    };
+
+    const mark = (el, message) => {
+      const field = el.closest(".sf-field"),
+        id = `${form.dataset.stepform}-${el.name}-error`;
+      field.querySelector(".sf-err")?.remove();
+      for (const c of controls(field)) {
+        c.toggleAttribute("aria-invalid", !!message);
+        if (message) c.setAttribute("aria-describedby", id);
+        else c.removeAttribute("aria-describedby");
+      }
+      if (message)
+        field.append(Object.assign(document.createElement("p"), { className: "sf-err", id, textContent: message }));
+    };
+
+    const go = (to, focus = true) => {
+      at = to;
+      steps.forEach((s, i) => {
+        s.hidden = i !== to;
+      });
+      back.hidden = to === 0;
+      next.textContent = to === last ? sendLabel : toReview ? "Back to summary" : "Next";
+      part("progress").hidden = steps.length < 2;
+      part("count").textContent = `Step ${to + 1} of ${steps.length}`;
+      part("bar").replaceChildren(
+        ...steps.map((_, i) => Object.assign(document.createElement("span"), { className: i <= to ? "sf-on" : "" })),
+      );
+      if (to < last) {
+        waiting = false;
+        say("");
+      }
+      if (steps[to].hasAttribute("data-review")) review();
+      if (!focus) return;
+      steps[to].querySelector("h3").focus({ preventScroll: true });
+      if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: "start" });
+    };
+
+    const review = () => {
+      const list = part("review");
+      list.replaceChildren();
+      steps.slice(0, last).forEach((step, i) => {
+        for (const [question, answer] of summary(step, files)) {
+          const row = document.createElement("div");
+          const change = Object.assign(document.createElement("button"), {
+            type: "button",
+            className: "sf-link",
+            textContent: "Change",
+          });
+          change.setAttribute("aria-label", `Change ${question}`);
+          change.onclick = () => {
+            if (busy) return;
+            toReview = true;
+            go(i);
+          };
+          row.append(
+            Object.assign(document.createElement("dt"), { textContent: question }),
+            Object.assign(document.createElement("dd"), { textContent: answer }),
+            change,
+          );
+          list.append(row);
+        }
+      });
+    };
+
+    // Shows what is wrong in one step and returns false, or true when the step is fine.
+    const fine = (i) => {
+      const wrong = check(steps[i], files);
+      for (const el of controls(steps[i])) mark(el, "");
+      for (const w of wrong) mark(w.el, w.message);
+      if (!wrong.length) return true;
+      if (at !== i) go(i, false);
+      wrong[0].el.focus();
+      return false;
+    };
+
+    const listFiles = () => {
+      if (!picker) return;
+      part("files").replaceChildren(
+        ...files.map((f) => {
+          const row = document.createElement("li");
+          const remove = Object.assign(document.createElement("button"), {
+            type: "button",
+            className: "sf-link",
+            textContent: "Remove",
+          });
+          remove.setAttribute("aria-label", `Remove ${f.name}`);
+          remove.onclick = () => {
+            files = files.filter((x) => x !== f);
+            listFiles();
+            save();
+            picker.focus();
+          };
+          row.append(
+            Object.assign(document.createElement("span"), { textContent: `${f.name} (${size(f.size)})` }),
+            remove,
+          );
+          return row;
+        }),
+      );
+    };
+
+    const take = (picked) => {
+      const added = addFiles(files, Array.from(picked), picker);
+      files = added.files;
+      picker.value = "";
+      mark(picker, added.error);
+      listFiles();
+      save();
+    };
+
+    const finish = (result, body) => {
+      const values = {};
+      body.forEach((v, k) => {
+        const text = v instanceof File ? v.name : v;
+        values[k] = k in values ? `${values[k]}, ${text}` : text;
+      });
+      const done = document.createElement("div");
+      done.className = "sf-done";
+      const add = (tag, props) => done.appendChild(Object.assign(document.createElement(tag), props));
+      const title = add("h3", {
+        textContent: result.demo ? "Demo: nothing was sent" : form.dataset.doneTitle || "Sent",
+        tabIndex: -1,
+      });
+      add("p", {
+        textContent: result.demo
+          ? "Put your own address in the form's action to send for real. It would get:"
+          : form.dataset.done || "Thanks, we have your answers.",
+      });
+      if (result.demo) {
+        const list = add("dl", {});
+        for (const [k, v] of Object.entries(values)) {
+          const row = list.appendChild(document.createElement("div"));
+          row.append(
+            Object.assign(document.createElement("dt"), { textContent: k }),
+            Object.assign(document.createElement("dd"), { textContent: v }),
+          );
+        }
+      } else add("p", { className: "sf-ref", textContent: `Reference ${reference(key.id)}` });
+      add("button", {
+        type: "button",
+        className: "sf-back",
+        textContent: "Send another",
+        onclick: () => {
+          done.remove();
+          form.classList.remove("sf-sent");
+          reset();
+        },
+      });
+      form.append(done);
+      form.classList.add("sf-sent");
+      form.reset(); // or Firefox types the old answers back in after a reload
+      title.focus();
+      form.dispatchEvent(new CustomEvent("stepform:sent", { bubbles: true, detail: { values } }));
+    };
+
+    const reset = () => {
+      store.clear();
+      form.reset();
+      files = [];
+      key = { id: "", sig: "" };
+      toReview = waiting = false;
+      for (const el of controls(form)) mark(el, "");
+      restored.hidden = saved.hidden = true;
+      for (const el of form.querySelectorAll("input[data-from-today]")) el.min = today();
+      listFiles();
+      say("");
+      go(0);
+    };
+
+    const deliver = async () => {
+      if (busy) return;
+      for (let i = 0; i <= last; i++) if (!fine(i)) return;
+      busy = true;
+      waiting = false;
+      const body = new FormData(form);
+      if (picker) {
+        body.delete(picker.name);
+        for (const f of files) body.append(picker.name, f);
+      }
+      key = idFor(key, readValues(form), files);
+      save();
+      body.set("submission_id", key.id);
+      const header = form.dataset.idempotencyHeader,
+        bar = picker && files.length ? part("upload") : null;
+      for (const b of [next, back]) b.setAttribute("aria-disabled", "true");
+      next.textContent = "Sending…";
+      say("");
+      for (const s of steps) s.inert = true; // no edits while it is on its way
+      if (bar) {
+        bar.hidden = false;
+        bar.value = 0;
+      }
+      const result = await send(form.getAttribute("action"), body, {
+        headers: header ? { [header]: key.id } : {},
+        timeout: Number(form.dataset.timeout || 20) * 1000,
+        onProgress: bar
+          ? (p) => {
+              bar.value = p;
+            }
+          : undefined,
+      });
+      busy = false;
+      for (const b of [next, back]) b.removeAttribute("aria-disabled");
+      for (const s of steps) s.inert = false;
+      if (bar) bar.hidden = true;
+      if (document.activeElement === document.body) next.focus({ preventScroll: true });
+      if (result.ok) {
+        store.clear();
+        restored.hidden = saved.hidden = true;
+        return finish(result, body);
+      }
+      next.textContent = "Try again";
+      waiting = result.why === "offline";
+      const fields = Object.entries(result.fields || {});
+      const named = fields.flatMap(([name, message]) =>
+        controls(form)
+          .filter((c) => c.name === name)
+          .slice(0, 1)
+          .map((el) => ({ el, message })),
+      );
+      if (named.length) {
+        go(
+          steps.findIndex((s) => s.contains(named[0].el)),
+          false,
+        );
+        for (const n of named) mark(n.el, n.message);
+        named[0].el.focus();
+      }
+      // A server that complains about a field this form doesn't have is shown as its own words.
+      const message = fields.length && !named.length ? fields.map(([, m]) => m).join(". ") : result.message;
+      say(message, waiting || result.why === "fields" ? "" : form.dataset.fallback);
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (at === last) return void deliver(); // deliver() holds the lock
+      if (!fine(at)) return;
+      const to = toReview && steps[last].hasAttribute("data-review") ? last : at + 1;
+      toReview = false;
+      go(to);
+      save();
+    });
+    // A double click or a held Enter key must not run through a step, or send before it was read.
+    next.addEventListener("click", (e) => {
+      if (e.detail > 1) e.preventDefault();
+    });
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.repeat) e.preventDefault();
+    });
+    back.onclick = () => {
+      if (!busy) go(at - 1);
+    };
+    part("restart").onclick = reset;
+    form.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.type === "file") return;
+      if (el.closest(".sf-field")?.querySelector(".sf-err") && !check(el.closest(".sf-field"), files).length)
+        mark(el, "");
+      if (waiting) {
+        waiting = false;
+        say("");
+      }
+      save();
+    });
+    if (picker) {
+      const zone = picker.closest(".sf-drop");
+      picker.addEventListener("change", () => take(picker.files));
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("sf-over");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("sf-over"));
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("sf-over");
+        take(e.dataTransfer.files);
+      });
+      // A file dropped beside the box would open in the tab and take the visitor away from the form.
+      for (const type of ["dragover", "drop"])
+        window.addEventListener(type, (e) => {
+          if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+        });
+    }
+    window.addEventListener("online", () => {
+      if (waiting && at === last) void deliver();
+    });
+
+    const draft = store.load();
+    if (draft) {
+      writeValues(form, draft.values);
+      key = { id: draft.id, sig: draft.sig };
+      at = Math.min(draft.step, last);
+      restored.hidden = false;
+      // Files are not kept in a draft, so go back to where they are picked and say so.
+      if (picker && draft.files.length) {
+        at = Math.min(
+          at,
+          steps.findIndex((s) => s.contains(picker)),
+        );
+        mark(picker, `Pick your files again: ${draft.files.join(", ")}. Files are not kept after a reload`);
+      }
+    }
+    go(at, false);
+  }
+
+  for (const form of document.querySelectorAll("form[data-stepform]:not([data-ready])")) {
+    form.dataset.ready = "1";
+    stepForm(form);
+  }
+})();
+</script>
+<!-- ===== copy to here ===== -->
+</body>
+</html>
